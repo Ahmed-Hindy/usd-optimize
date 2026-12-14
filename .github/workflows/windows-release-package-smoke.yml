@@ -61,21 +61,32 @@ jobs:
           }
           "archive=$($archives[0].FullName)" >> $env:GITHUB_OUTPUT
 
+      - name: Check out shared smoke inputs
+        if: ${{ inputs.run_external_matrix }}
+        uses: actions/checkout@v4
+        with:
+          repository: Ahmed-Hindy/usd-optimize-app
+          ref: 94181bc17b7a55b9ffd587a3ef4a22dfd1591eba
+          path: smoke-inputs
+          sparse-checkout: tools/release_smoke
+          persist-credentials: false
+
       - name: Restore external USD asset cache
         if: ${{ inputs.run_external_matrix }}
         uses: actions/cache@v4
         with:
           path: ${{ env.EXTERNAL_ASSETS_DIR }}
-          key: usd-optimize-release-smoke-assets-${{ hashFiles('tools/release_smoke/external_usd_assets.json') }}
+          key: usd-optimize-release-smoke-assets-${{ hashFiles('smoke-inputs/tools/release_smoke/external_usd_assets.json') }}
 
       - name: Download external USD assets
         if: ${{ inputs.run_external_matrix }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          python tools/release_smoke/download_external_assets.py `
-            --manifest tools/release_smoke/external_usd_assets.json `
+          python smoke-inputs/tools/release_smoke/download_external_assets.py `
+            --manifest smoke-inputs/tools/release_smoke/external_usd_assets.json `
             --assets-dir "${{ env.EXTERNAL_ASSETS_DIR }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Smoke-test the released package
         shell: pwsh
@@ -90,9 +101,9 @@ jobs:
           )
           if ("${{ inputs.run_external_matrix }}" -eq "true") {
             $arguments += @(
-              "--external-asset-manifest", "tools/release_smoke/external_usd_assets.json",
+              "--external-asset-manifest", "smoke-inputs/tools/release_smoke/external_usd_assets.json",
               "--external-assets-dir", $env:EXTERNAL_ASSETS_DIR,
-              "--external-operation-matrix", "tools/release_smoke/safe_operation_matrix.json"
+              "--external-operation-matrix", "smoke-inputs/tools/release_smoke/safe_operation_matrix.json"
             )
           }
           & python @arguments 2>&1 |
