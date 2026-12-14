@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "Upstream release tag to test"
         required: true
-        default: "v1.1.0"
+        default: "v1.4.0"
         type: string
       asset_pattern:
         description: "Exactly one Windows CPython 3.12 release asset pattern"
@@ -14,7 +14,7 @@ on:
         default: "*usd_25.11_py_3.12@*.windows-x86_64.release.zip"
         type: string
       run_external_matrix:
-        description: "Run 42 conservative operations on checksum-pinned external USD assets"
+        description: "Run six operations on seven checksum-pinned USD scenes (42 checks)"
         required: true
         default: true
         type: boolean
@@ -28,7 +28,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 30
     env:
-      EXTERNAL_ASSETS_DIR: ${{ runner.temp }}\usd-optimize-external-assets
+      EXTERNAL_ASSETS_DIR: .cache/release-smoke-assets
 
     steps:
       - name: Check out smoke harness
@@ -44,14 +44,17 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ASSET_PATTERN: ${{ inputs.asset_pattern }}
         run: |
           $ErrorActionPreference = "Stop"
           $downloadDirectory = Join-Path $env:RUNNER_TEMP "usd-optimize-release"
           New-Item -ItemType Directory -Force -Path $downloadDirectory | Out-Null
-          gh release download "${{ inputs.release_tag }}" `
+          gh release download "$env:RELEASE_TAG" `
             --repo NVIDIA-Omniverse/usd-optimize `
-            --pattern "${{ inputs.asset_pattern }}" `
+            --pattern "$env:ASSET_PATTERN" `
             --dir $downloadDirectory
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $archives = Get-ChildItem -LiteralPath $downloadDirectory -Filter "*.zip" -File
           if ($archives.Count -ne 1) {
             throw "Expected exactly one release package, found $($archives.Count)."
@@ -76,17 +79,19 @@ jobs:
 
       - name: Smoke-test the released package
         shell: pwsh
+        env:
+          PACKAGE_ARCHIVE: ${{ steps.package.outputs.archive }}
         run: |
           $ErrorActionPreference = "Stop"
           $arguments = @(
             "tools/release_smoke/windows_package_smoke.py",
-            "--package-archive", "${{ steps.package.outputs.archive }}",
+            "--package-archive", $env:PACKAGE_ARCHIVE,
             "--overlap-fixture-usd", "source/tests/data/sphere_clashes_frame.usda"
           )
           if ("${{ inputs.run_external_matrix }}" -eq "true") {
             $arguments += @(
               "--external-asset-manifest", "tools/release_smoke/external_usd_assets.json",
-              "--external-assets-dir", "${{ env.EXTERNAL_ASSETS_DIR }}",
+              "--external-assets-dir", $env:EXTERNAL_ASSETS_DIR,
               "--external-operation-matrix", "tools/release_smoke/safe_operation_matrix.json"
             )
           }

@@ -11,8 +11,8 @@ It verifies:
 3. `UsdOptimizeCore.executeConfig()` can execute `deletePrims`.
 4. `findOverlappingMeshes` CPU analysis returns eight known overlap findings.
 5. The packaged `usdOptimize.exe` can run the same overlap analysis.
-6. Optionally, 42 conservative operations run against seven checksum-pinned
-   OpenUSD tutorial assets. Each output is reopened and checked for expected
+6. Optionally, six operations run on seven checksum-pinned OpenUSD tutorial
+   scenes for 42 checks. Each output is reopened and checked for expected
    prims and unchanged prim counts.
 
 The fixture is intentionally source-controlled but is only input data; Python,
@@ -38,14 +38,22 @@ the three external-matrix arguments:
 py -3.12 tools/release_smoke/download_external_assets.py `
   --manifest tools/release_smoke/external_usd_assets.json `
   --assets-dir .cache/release-smoke-assets
+
+py -3.12 tools/release_smoke/windows_package_smoke.py `
+  --package-root C:\path\to\release-runtime `
+  --overlap-fixture-usd source/tests/data/sphere_clashes_frame.usda `
+  --external-asset-manifest tools/release_smoke/external_usd_assets.json `
+  --external-assets-dir .cache/release-smoke-assets `
+  --external-operation-matrix tools/release_smoke/safe_operation_matrix.json
 ```
 
 ## Run in GitHub Actions
 
 Dispatch **Windows release package smoke** and provide the upstream release
 tag plus an asset pattern that matches exactly one archive. The default targets
-the OpenUSD 25.11 / CPython 3.12 Windows package from
-`NVIDIA-Omniverse/usd-optimize`.
+the v1.4.0 OpenUSD 25.11 / CPython 3.12 Windows package from
+`NVIDIA-Omniverse/usd-optimize`. For OpenUSD 26.08, set the pattern to
+`*usd_26.08_py_3.12@*.windows-x86_64.release.zip`.
 
 The external matrix is enabled by default for a manual workflow dispatch. Turn
 it off when only the focused native-loader and overlap regression is needed.

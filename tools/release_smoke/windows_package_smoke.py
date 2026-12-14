@@ -113,6 +113,7 @@ EXTERNAL_OPERATION_MATRIX_CHECK = """
             context = ExecutionContext()
             assert context.set_stage(stage)
             results = core.executeConfig(context, operation["commands"])
+            assert len(results) == len(operation["commands"]), (asset["name"], operation["name"], results)
             assert all(success for success, _error, _output in results), (asset["name"], operation["name"], results)
 
             output_name = f".{asset_path.stem}.release_smoke_{operation['name']}.usda"
@@ -221,10 +222,10 @@ def make_environment(
     """
     environment = os.environ.copy()
     python_paths = [str(package_root / "python"), str(package_root / "usdpy")]
-    existing_python_path = environment.get("PYTHONPATH")
-    if existing_python_path:
-        python_paths.append(existing_python_path)
     environment["PYTHONPATH"] = os.pathsep.join(python_paths)
+    environment.pop("PXR_PLUGINPATH_NAME", None)
+    environment.pop("PYTHONOPTIMIZE", None)
+    environment["PYTHONDONTWRITEBYTECODE"] = "1"
     environment["PATH"] = os.pathsep.join(
         [str(package_root / "lib"), str(package_root / "extraLibs"), environment.get("PATH", "")]
     )
@@ -250,7 +251,7 @@ def run_python_check(name: str, source: str, environment: dict[str, str]) -> boo
     """
     print(f"\n=== {name} ===", flush=True)
     process = subprocess.run(
-        [sys.executable, "-c", textwrap.dedent(source)],
+        [sys.executable, "-S", "-P", "-c", textwrap.dedent(source)],
         env=environment,
         text=True,
         stdout=subprocess.PIPE,
