@@ -31,20 +31,27 @@ py -3.12 tools/release_smoke/windows_package_smoke.py `
 For an already extracted package, replace `--package-archive ...` with
 `--package-root C:\path\to\release-runtime`.
 
-To run the optional external matrix locally, first populate a cache and pass
-the three external-matrix arguments:
+The optional matrix uses the asset manifest, downloader and operation list
+from [USD Optimize App](https://github.com/Ahmed-Hindy/usd-optimize-app/tree/94181bc17b7a55b9ffd587a3ef4a22dfd1591eba/tools/release_smoke).
+CI checks out only the smoke tooling at that commit. NVIDIA supplies the runtime.
+The focused checks still run without the app checkout.
+
+For a local matrix run, use a sibling app checkout at the linked revision or
+adjust `$inputsDir` to a matching copy. Update the workflow pin and this link
+together when adopting new test inputs.
 
 ```powershell
-py -3.12 tools/release_smoke/download_external_assets.py `
-  --manifest tools/release_smoke/external_usd_assets.json `
+$inputsDir = "../usd-optimize-app/tools/release_smoke"
+py -3.12 "$inputsDir/download_external_assets.py" `
+  --manifest "$inputsDir/external_usd_assets.json" `
   --assets-dir .cache/release-smoke-assets
 
 py -3.12 tools/release_smoke/windows_package_smoke.py `
   --package-root C:\path\to\release-runtime `
   --overlap-fixture-usd source/tests/data/sphere_clashes_frame.usda `
-  --external-asset-manifest tools/release_smoke/external_usd_assets.json `
+  --external-asset-manifest "$inputsDir/external_usd_assets.json" `
   --external-assets-dir .cache/release-smoke-assets `
-  --external-operation-matrix tools/release_smoke/safe_operation_matrix.json
+  --external-operation-matrix "$inputsDir/safe_operation_matrix.json"
 ```
 
 ## Run in GitHub Actions
